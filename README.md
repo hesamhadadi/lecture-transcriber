@@ -169,3 +169,31 @@ If the job is still running, the result endpoint returns HTTP `202`.
 - The first request may take longer because `faster-whisper` downloads or loads the selected model.
 - Temporary media files are removed after each job finishes.
 - Job state is kept in memory. Restarting the API clears queued and completed job records.
+
+## Run a reproducible local sample
+
+Record a short video you can share, save it as `sample.mp4` in a dedicated directory, and write down the words you spoke. For a Persian sample, try `امروز دربارهٔ یادگیری ماشین صحبت می‌کنیم` and use `fa` as the language code.
+
+With the API running on port 8000, serve only that sample directory in a second terminal. These commands assume the API and file server run on the same host.
+
+```bash
+cd /path/to/sample-directory
+python -m http.server 8001 --bind 127.0.0.1
+```
+
+In another terminal, submit the local media URL and save the response.
+
+```bash
+curl --fail-with-body --silent --show-error \
+  -X POST http://127.0.0.1:8000/transcribe \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"http://127.0.0.1:8001/sample.mp4","language":"fa"}' \
+  -o sample-result.json
+python -m json.tool sample-result.json
+```
+
+Compare the returned transcript with your written reference and inspect segment timestamps against the video. Keep the reference text separate from the model's output when presenting the example.
+
+For performance comparisons, record the clip duration, model, device, compute type, hardware and elapsed request time. Report the first request separately from subsequent runs because model download and initialization can dominate its duration. The request time also includes media download and audio extraction.
+
+This procedure follows the current request and response schema. No measured transcription result or hardware benchmark is included yet.
